@@ -1,5 +1,9 @@
 # SQL Data Quality Toolkit
 
+[![checks](https://github.com/jgarrsn/sql-data-quality-toolkit/actions/workflows/checks.yml/badge.svg)](https://github.com/jgarrsn/sql-data-quality-toolkit/actions/workflows/checks.yml)
+![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 30 reusable SQL checks for validating data before it's trusted: missing values, duplicates, bad formats, orphaned records, fields that contradict each other, source-to-target reconciliation, and anomalies like outliers and row-count drops.
 
 Each check is its own file and returns the same six columns, so results from any table or category stack into one report with a pass/fail status against a set tolerance. Each check also has a matching **detail query** that returns the actual failing rows, which is what you hand to whoever has to fix the data.
