@@ -9,6 +9,7 @@ Tables produced (CSV, written to data/sample/):
   orders.csv             - order headers
   order_lines.csv        - order line items
   orders_source.csv      - the "source system" extract used for reconciliation
+  load_history.csv       - row counts per table per nightly load
 
 Usage:
   python data/generate_sample_data.py
@@ -28,6 +29,7 @@ LAST = ["Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller",
         "Davis", "Wilson", "Moore", "Taylor", "Anderson", "Thomas", "Jackson"]
 STATES = ["TN", "MS", "AR", "AL", "GA", "KY", "TX", "MO"]
 STATUSES = ["NEW", "SHIPPED", "DELIVERED", "CANCELLED"]
+OUTLIER_ORDERS = (1080, 1180)
 
 
 def build():
@@ -73,6 +75,18 @@ def build():
     # 1 exact duplicate primary key
     customers.append({**customers[49]})                   # customer_id 50 twice
 
+    # 2 fuzzy duplicates: the same person keyed in with a shortened first
+    # name and a different email, so key and email checks both miss them.
+    for new_id, src_id in ((204, 7), (205, 8)):
+        src = customers[src_id - 1]
+        short = src["first_name"][:3]
+        customers.append({
+            **src,
+            "customer_id": new_id,
+            "first_name": short,
+            "email": f"{short.lower()}{src['last_name'].lower()}@example.net",
+        })
+
     # ------------------------------------------------------------------- orders
     orders, lines = [], []
     line_id = 1
@@ -91,6 +105,13 @@ def build():
                           "sku": f"SKU-{rng.randint(100, 999)}",
                           "quantity": qty, "unit_price": f"{price:.2f}"})
             total += qty * price
+            line_id += 1
+        if oid in OUTLIER_ORDERS:
+            # Planted outlier: a bulk line that is internally consistent
+            # (header still matches lines) but far outside the normal range.
+            lines.append({"line_id": line_id, "order_id": oid, "sku": "SKU-BULK",
+                          "quantity": 60, "unit_price": "245.00"})
+            total += 60 * 245.00
             line_id += 1
         orders.append({"order_id": oid, "customer_id": cust,
                        "order_date": odate.isoformat(), "ship_date": ship,
@@ -124,7 +145,22 @@ def build():
         if s["order_id"] == 1111:
             s["order_total"] = f"{float(s['order_total']) + 25:.2f}"
 
-    return customers, orders, lines, source
+    # ------------------------------------------------ load history (row counts)
+    # One row per table per nightly load. The last order_lines load arrives
+    # 40% short, which is what a partial file or a failed upstream job looks
+    # like from the receiving end.
+    history = []
+    load_day = date(2025, 11, 24)
+    for day in range(7):
+        load_date = (load_day + timedelta(days=day)).isoformat()
+        for table, base in (("customers", 200), ("orders", 395), ("order_lines", 990)):
+            count = base + day * rng.randint(0, 2)
+            if table == "order_lines" and day == 6:
+                count = int(count * 0.6)
+            history.append({"load_date": load_date, "table_name": table,
+                            "row_count": count})
+
+    return customers, orders, lines, source, history
 
 
 def write(path, rows):
@@ -136,13 +172,15 @@ def write(path, rows):
 
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    customers, orders, lines, source = build()
+    customers, orders, lines, source, history = build()
     write(OUT_DIR / "customers.csv", customers)
     write(OUT_DIR / "orders.csv", orders)
     write(OUT_DIR / "order_lines.csv", lines)
     write(OUT_DIR / "orders_source.csv", source)
+    write(OUT_DIR / "load_history.csv", history)
     print(f"Wrote {len(customers)} customers, {len(orders)} orders, "
-          f"{len(lines)} order lines, {len(source)} source orders to {OUT_DIR}")
+          f"{len(lines)} order lines, {len(source)} source orders, "
+          f"{len(history)} load history rows to {OUT_DIR}")
 
 
 if __name__ == "__main__":

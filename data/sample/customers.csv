@@ -203,3 +203,5 @@ customer_id,first_name,last_name,email,state,zip,created_date
 202,MARY,Moore,  MARY.MOORE3@EXAMPLE.COM ,TX,37130,2025-01-16
 203,MARY,Brown,  MARY.BROWN4@EXAMPLE.COM ,AL,39069,2025-01-14
 50,Linda,Jackson,linda.jackson50@example.com,TN,39758,2025-02-20
+204,Jen,Jones,jenjones@example.net,AR,37881,2025-06-22
+205,Mar,Johnson,marjohnson@example.net,TX,37396,2025-07-03

@@ -45,6 +45,14 @@ CREATE TABLE orders_source (
     order_total   DECIMAL(12,2)
 );
 
+-- Row counts recorded after each nightly load, used to spot volume drops.
+DROP TABLE IF EXISTS load_history;
+CREATE TABLE load_history (
+    load_date     DATE,
+    table_name    VARCHAR(50),
+    row_count     INTEGER
+);
+
 -- Reference list of valid state codes for the validity checks.
 DROP TABLE IF EXISTS ref_states;
 CREATE TABLE ref_states (state_code CHAR(2));
